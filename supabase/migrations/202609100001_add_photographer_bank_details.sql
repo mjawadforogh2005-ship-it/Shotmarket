@@ -5,7 +5,7 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS bank_account_number text,
   ADD COLUMN IF NOT EXISTS bank_currency text NOT NULL DEFAULT 'KZT';
 
-CREATE OR REPLACE FUNCTION public.handle_new_user()
+CREATE OR REPLACE FUNCTION public.save_shotmarket_signup_bank_details()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER SET search_path = public
@@ -29,11 +29,17 @@ BEGIN
     NULLIF(NEW.raw_user_meta_data ->> 'bank_account_number', ''),
     COALESCE(NULLIF(NEW.raw_user_meta_data ->> 'bank_currency', ''), 'KZT')
   )
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE SET
+    bank_name = EXCLUDED.bank_name,
+    bank_account_name = EXCLUDED.bank_account_name,
+    bank_account_number = EXCLUDED.bank_account_number,
+    bank_currency = EXCLUDED.bank_currency;
   RETURN NEW;
 END;
 $$;
 
-CREATE TRIGGER on_auth_user_created_shotmarket_profile
+CREATE TRIGGER zz_shotmarket_signup_bank_details
   AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+  FOR EACH ROW
+  WHEN (NEW.raw_user_meta_data ->> 'bank_account_number' IS NOT NULL)
+  EXECUTE FUNCTION public.save_shotmarket_signup_bank_details();
