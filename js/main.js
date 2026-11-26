@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", function () {
   setupPasswordToggle("registerPassword", "toggleRegisterPassword");
 
   setupPasswordToggle("confirmPassword", "toggleConfirmPassword");
-  setupPasswordToggle("loginPassword", "toggleLoginPassword");
+  setupPasswordToggle("password", "togglePassword");
   const registerForm = document.getElementById("registerForm");
 
   if (registerForm) {
@@ -128,9 +128,9 @@ document.addEventListener("DOMContentLoaded", function () {
     loginForm.addEventListener("submit", async function (e) {
       e.preventDefault();
 
-      const email = document.getElementById("loginEmail")?.value.trim();
+      const email = document.getElementById("email")?.value.trim();
 
-      const password = document.getElementById("loginPassword")?.value;
+      const password = document.getElementById("password")?.value;
 
       const submitBtn = loginForm.querySelector(".auth-submit");
       if (!email) {

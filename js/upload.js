@@ -21,7 +21,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const successMessage = document.getElementById("successMessage");
   const createButton = document.querySelector(".create-album-btn");
   let selectedPhotos = [];
-  let currentGalleryToken = null;
+  getCurrentUser().then(user => {
+    if (!user) return;
+    const draft = JSON.parse(localStorage.getItem("shotmarket.upload." + user.id) || "null");
+    if (!draft) return;
+    const {name,event_date,location,description,privacy} = draft.metadata;
+    albumNameInput.value = name;
+    eventDateInput.value = event_date;
+    locationInput.value = location;
+    descriptionInput.value = description;
+    for (const option of albumForm.querySelectorAll('[name="privacy"]')) option.checked = option.value === privacy;
+    successMessage.style.display = "block";
+    successMessage.textContent = "Interrupted upload found. Select the original files again to resume. Completed photos will be skipped.";
+  }).catch(error => console.warn("Could not load upload progress:", error.message));
   async function getCurrentUser() {
     const { data, error } = await supabase.auth.getUser();
     if (error) {
@@ -31,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return data.user || null;
   }
   async function handleFiles(files) {
+    if (createButton.disabled) return;
     const imageFiles = Array.from(files).filter((file) =>
       file.type.startsWith("image/"),
     );
@@ -40,7 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     for (const file of imageFiles) {
       try {
-        const preview = await createPreview(file);
+        const preview = URL.createObjectURL(file);
         selectedPhotos.push({
           id: crypto.randomUUID(),
           file: file,
@@ -109,16 +122,6 @@ document.addEventListener("DOMContentLoaded", () => {
       photoGrid.appendChild(wrapper);
     });
   }
-  function createPreview(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        resolve(event.target.result);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
   if (albumForm) {
     albumForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -126,7 +129,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       const user = await getCurrentUser();
-      if (!user) {
+      if (createButton.disabled) return;
+      if (!user || user.is_anonymous) {
         alert("Please log in before creating an album.");
         window.location.href = "login.html";
         return;
@@ -163,67 +167,46 @@ document.addEventListener("DOMContentLoaded", () => {
                             `;
       }
       try {
-        const galleryToken = crypto.randomUUID();
-        currentGalleryToken = galleryToken;
-        const { data: album, error: albumError } = await supabase
-          .from("albums")
-          .insert({
-            user_id: user.id,
-            name: albumName,
-            event_date: eventDate,
-            location: location,
-            description: description,
-            privacy: privacy,
-            gallery_token: galleryToken,
-          })
-          .select()
-          .single();
-        if (albumError) {
-          console.error("Album creation error:", albumError);
-          throw new Error("Could not create album: " + albumError.message);
+        const key = "shotmarket.upload." + user.id;
+        const metadata = {name:albumName,event_date:eventDate,location,description,privacy};
+        let draft = JSON.parse(localStorage.getItem(key) || "null");
+        if (!draft || JSON.stringify(draft.metadata) !== JSON.stringify(metadata)) {
+          if (draft && !confirm("Start a different album? To resume the interrupted album, use its previous details.")) return;
+          draft = {id:crypto.randomUUID(),token:crypto.randomUUID(),metadata,files:{}};
         }
-        console.log("Album created:", album);
-        const photoRecords = [];
+        const signature = file => JSON.stringify([file.name,file.size,file.lastModified]);
         for (const photo of selectedPhotos) {
-          const safeFileName = photo.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-          const storagePath = `${user.id}/${album.id}/${Date.now()}-${safeFileName}`;
-          console.log("Uploading:", storagePath);
-          const { error: uploadError } = await supabase.storage
-            .from("shotmarket-private")
-            .upload(storagePath, photo.file, {
-              cacheControl: "3600",
-              upsert: false,
-              contentType: photo.file.type,
-            });
-          if (uploadError) {
-            console.error("Storage upload error:", uploadError);
-            throw new Error(
-              `Could not upload ${photo.file.name}: ${uploadError.message}`,
-            );
-          }
-          const fileUrl = storagePath;
-          photoRecords.push({
-            album_id: album.id,
-            user_id: user.id,
-            file_name: photo.file.name,
-            storage_path: storagePath,
-            file_url: fileUrl,
-            price: 0,
-            is_available: true,
-          });
+          const ref = signature(photo.file);
+          draft.files[ref] ||= {id:crypto.randomUUID(),done:false};
         }
-        if (photoRecords.length > 0) {
-          const { error: photoError } = await supabase
-            .from("photos")
-            .insert(photoRecords);
-          if (photoError) {
-            console.error("Photo database error:", photoError);
-            throw new Error(
-              "Photos uploaded but database records could not be created: " +
-                photoError.message,
-            );
-          }
+        const persist = () => localStorage.setItem(key, JSON.stringify(draft));
+        persist();
+        const album = {id:draft.id, gallery_token:draft.token};
+        const galleryToken = album.gallery_token;
+        const {error:albumError} = await supabase.from("albums").upsert({
+          ...album, user_id:user.id, ...metadata
+        }, {onConflict:"id",ignoreDuplicates:true});
+        if (albumError) throw albumError;
+        for (const photo of selectedPhotos) {
+          const entry = draft.files[signature(photo.file)];
+          if (entry.done) continue;
+          const safeName = photo.file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+          const path = `${user.id}/${album.id}/${entry.id}-${safeName}`;
+          const row = {id:entry.id,user_id:user.id,album_id:album.id,file_name:photo.file.name,
+            storage_path:path,file_url:path,price:0,is_available:true};
+          const {error:uploadError} = await supabase.storage.from("shotmarket-private")
+            .upload(path,photo.file,{upsert:false,contentType:photo.file.type});
+          if (uploadError && Number(uploadError.statusCode) !== 409 && uploadError.error !== "Duplicate") throw uploadError;
+          await savePhotoPreview(supabase,row,photo.file);
+          const {error} = await supabase.from("photos").upsert(row,{onConflict:"id",ignoreDuplicates:true});
+          if (error) throw error;
+          entry.done = true;
+          persist();
         }
+        if (Object.values(draft.files).some(entry => !entry.done)) {
+          throw new Error("Progress saved. Select the remaining original files and submit again to finish this album.");
+        }
+        localStorage.removeItem(key);
         const galleryURL = getGalleryURL(
           album.id,
           album.gallery_token || galleryToken,
@@ -257,6 +240,10 @@ document.addEventListener("DOMContentLoaded", () => {
         console.log("ShotMarket album completed:", album.id);
         console.log("Gallery URL:", galleryURL);
         alert("Album created and photos uploaded successfully!");
+        for (const photo of selectedPhotos) URL.revokeObjectURL(photo.preview);
+        selectedPhotos = [];
+        updatePhotoCount();
+        displaySelectedPhotos();
       } catch (error) {
         console.error("ShotMarket upload error:", error);
         alert(

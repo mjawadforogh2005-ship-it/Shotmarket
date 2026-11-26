@@ -245,6 +245,29 @@ function renderRecentAlbums(albums, photos) {
 
     const remove = document.createElement("button");
     if (albumPhotos.length) {
+      const previews = document.createElement("button");
+      previews.type = "button";
+      previews.className = "secondary-button";
+      previews.textContent = "Prepare gallery previews";
+      previews.onclick = async () => {
+        previews.disabled = true;
+        let ready = 0;
+        try {
+          for (const photo of albumPhotos) {
+            for (const bucket of ["shotmarket-private", "shotmarket-photos"]) {
+              const {data} = await dashboardSupabase.storage.from(bucket).download(photo.storage_path);
+              if (!data) continue;
+              await savePhotoPreview(dashboardSupabase, photo, data);
+              ready++;
+              break;
+            }
+          }
+          alert(`${ready} of ${albumPhotos.length} previews prepared. Restore any missing originals to finish.`);
+        } catch (error) {
+          alert(error.message);
+        } finally { previews.disabled = false; }
+      };
+      card.append(previews);
       const restore = document.createElement("details");
       const title = document.createElement("summary");
       title.textContent = "Restore missing original";
@@ -297,6 +320,7 @@ function renderRecentAlbums(albums, photos) {
               const {error} = await dashboardSupabase.storage.from("shotmarket-private")
                 .upload(photo.storage_path, row.file, {upsert:false, contentType:row.file.type});
               if (error) throw new Error(row.file.name + ": " + error.message);
+              await savePhotoPreview(dashboardSupabase, photo, row.file);
               row.label.remove();
             }
             picker.value = "";

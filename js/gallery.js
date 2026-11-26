@@ -158,6 +158,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                             </label>
                         </div>
                     `;
+      const image = card.querySelector("img");
+      image.addEventListener("error", () => {
+        photo.displayUrl = "assets/preview-unavailable.svg";
+        image.src = photo.displayUrl;
+      }, {once:true});
       photoGrid.appendChild(card);
     });
     attachPhotoEvents();

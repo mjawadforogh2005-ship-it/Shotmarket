@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap");
+
 [data-preferences] {
   position: fixed;
   inset-inline-end: .6rem;
@@ -43,3 +45,10 @@ html[data-theme=day] :is(h1,h2,h3,h4,strong,label,summary,nav a,.navbar a) { col
 html[data-theme=day] :is(p,small,li,span,footer a) { color: #384b60; }
 html[data-theme=day] :is(input,textarea,select,button,.secondary-btn) { color: #172435; background-color: #eef2f6; border-color: #a5b3c2; }
 html[data-theme=day] [data-preferences],html[data-theme=day] [data-preferences] :is(button,select) { background: #fff; color: #172435; }
+
+html:lang(en) { --site-font: Inter, "Segoe UI", sans-serif; }
+html:is(:lang(fa), :lang(ar)) { --site-font: Vazirmatn, Tahoma, sans-serif; }
+html[lang] body, html[lang] body :is(h1,h2,h3,h4,p,label,input,button,select,textarea,strong,a,small,span:not([class*="fa-"])) {
+  font-family: var(--site-font);
+}
+html[dir=rtl] body :is(h1,h2,h3,h4,p,label,button) { letter-spacing: normal; }

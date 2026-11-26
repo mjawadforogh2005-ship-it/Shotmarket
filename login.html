@@ -158,36 +158,5 @@
     <script src="js/auth.js"></script>
 
     <script src="js/main.js"></script>
-    <script>
-      const passwordInput = document.getElementById("password");
-      const togglePassword = document.getElementById("togglePassword");
-      if (togglePassword && passwordInput) {
-        togglePassword.addEventListener("click", function () {
-          const isPassword = passwordInput.type === "password";
-          passwordInput.type = isPassword ? "text" : "password";
-          this.innerHTML = isPassword
-            ? '<i class="fa-regular fa-eye-slash"></i>'
-            : '<i class="fa-regular fa-eye"></i>';
-        });
-      }
-      const loginForm = document.getElementById("loginForm");
-      if (loginForm) {
-        loginForm.addEventListener("submit", async function (event) {
-          event.preventDefault();
-          const email = document.getElementById("email").value.trim();
-          const password = document.getElementById("password").value;
-          if (!email || !password) {
-            alert("Please enter both email and password.");
-            return;
-          }
-          const result = await loginUser(email, password);
-          if (!result.success) {
-            alert("Login failed:\n" + result.error);
-            return;
-          }
-          window.location.href = "dashboard.html";
-        });
-      }
-    </script>
   </body>
 </html>

@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
   try {
     const { data: album, error: albumError } = await supabaseAdmin
       .from("albums")
-      .select("*")
+      .select("id,user_id,name,description,location,event_date")
       .eq("id", albumId)
       .eq("gallery_token", galleryToken)
       .single();
@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
     }
     const { data: photoRows, error: photoError } = await supabaseAdmin
       .from("photos")
-      .select("*")
+      .select("id,user_id,file_name,price")
       .eq("album_id", albumId)
       .eq("is_available", true)
       .order("created_at", { ascending: true });
@@ -112,28 +112,14 @@ Deno.serve(async (req: Request) => {
         },
       });
     }
-    const photosWithUrls: Array<Record<string, unknown>> = [];
-    for (const photo of photoRows || []) {
-      const privateResult = await supabaseAdmin.storage
-        .from("shotmarket-private")
-        .createSignedUrl(photo.storage_path, 3600);
-      if (!privateResult.error && privateResult.data) {
-        photosWithUrls.push({
-          ...photo,
-          displayUrl: privateResult.data.signedUrl,
-          storageBucket: "shotmarket-private",
-        });
-        continue;
-      }
-      const oldPublicResult = supabaseAdmin.storage
-        .from("shotmarket-photos")
-        .getPublicUrl(photo.storage_path);
-      photosWithUrls.push({
-        ...photo,
-        displayUrl: oldPublicResult.data?.publicUrl || null,
-        storageBucket: "shotmarket-photos",
-      });
-    }
+    const rows = (photoRows || []).filter(photo => photo.user_id === album.user_id);
+    const paths = rows.map(photo => `${album.user_id}/${album.id}/${photo.id}.jpg`);
+    const signed = paths.length ? await supabaseAdmin.storage.from("shotmarket-previews").createSignedUrls(paths, 3600) : null;
+    const urls = new Map((signed?.data || []).map(item => [item.path,item.signedUrl]));
+    const photosWithUrls = rows.map((photo,index) => ({
+      id:photo.id,file_name:photo.file_name,price:photo.price,
+      displayUrl:urls.get(paths[index]) || "assets/preview-unavailable.svg"
+    }));
     return new Response(
       JSON.stringify({
         album,
