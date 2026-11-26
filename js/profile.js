@@ -1,240 +1,89 @@
-const PROFILE_STORAGE_KEY = "shotmarket_profile";
+const field = (id) => document.getElementById(id);
+const detailFields = ["professionalTitle", "phone", "location", "bio", "website", "instagram", "facebook"];
+let user;
+let saved;
+let avatar;
 
-const defaultProfile = {
-  fullName: "Mohammad Jawad",
-  professionalTitle: "Professional Photographer",
-  email: "photographer@example.com",
-  phone: "",
-  location: "Astana, Kazakhstan",
-  bio: "Professional photographer specializing in events, portraits and memorable moments.",
-  website: "",
-  instagram: "",
-  facebook: "",
-  avatar: "",
-};
+function renderProfile() {
+  field("fullName").value = saved.full_name;
+  field("email").value = user.email;
+  for (const name of detailFields) field(name).value = saved.profile_details?.[name] || "";
+  avatar = saved.avatar_url || "";
+  field("profileDisplayName").textContent = saved.full_name;
+  document.querySelector(".profile-role").textContent = field("professionalTitle").value || "Photographer";
+  field("profileDisplayLocation").textContent = field("location").value || "Location not set";
+  renderAvatar();
+}
 
-const defaultBank = {
-  bankName: "",
-  accountName: "",
-  accountNumber: "",
-  currency: "USD",
-};
+function renderAvatar() {
+  const container = field("profileAvatar");
+  if (avatar) {
+    const img = new Image();
+    img.alt = "Profile photo";
+    img.src = avatar;
+    container.replaceChildren(img);
+  } else {
+    container.textContent = saved.full_name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+  }
+}
 
-function getProfile() {
-  try {
-    const savedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!savedProfile) {
-      return {
-        ...defaultProfile,
-      };
+async function persist(changes) {
+  const current = await getCurrentUser();
+  if (!current || current.id !== user.id) throw new Error("Your session changed. Reload the page.");
+  const { error } = await supabaseClient.from("profiles")
+    .upsert({ id: user.id, ...(!saved.id && { full_name: saved.full_name }), ...changes }).select("id").single();
+  if (error) throw error;
+  Object.assign(saved, changes, { id: user.id });
+}
+
+function handleSave(formId, action) {
+  field(formId).addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (form.inert) return;
+    form.inert = true;
+    try {
+      await action();
+      showToast("Changes saved.");
+    } catch (error) {
+      showToast(error.message || "Could not save changes. Try again.");
+    } finally {
+      form.inert = false;
     }
-    return {
-      ...defaultProfile,
-      ...JSON.parse(savedProfile),
-    };
-  } catch (error) {
-    console.error("Could not load profile:", error);
-    return {
-      ...defaultProfile,
-    };
-  }
+  });
 }
 
-function saveProfile(profile) {
-  try {
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-    return true;
-  } catch (error) {
-    console.error("Could not save profile:", error);
-    return false;
-  }
-}
+handleSave("profileForm", async () => {
+  const fullName = field("fullName").value.trim();
+  if (!fullName) throw new Error("Enter your full name.");
+  const details = Object.fromEntries(detailFields.map(name => [name, field(name).value.trim()]));
+  await persist({ full_name: fullName, profile_details: details, avatar_url: avatar || null });
+  renderProfile();
+});
 
+handleSave("bankForm", async () => {
+  const bank_name = field("bankName").value.trim();
+  const bank_account_name = field("accountName").value.trim();
+  const bank_account_number = field("accountNumber").value.trim();
+  if (!bank_name || !bank_account_name || !bank_account_number) throw new Error("Complete all three bank fields.");
+  await persist({ bank_name, bank_account_name, bank_account_number, bank_currency: field("paymentCurrency").value });
+});
 
-async function syncBankInformation() {
-  const user = await getCurrentUser();
-  if (!user) return;
-
-  const { data, error } = await supabaseClient
-    .from("profiles")
-    .select("bank_name, bank_account_name, bank_account_number, bank_currency")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (error) {
-    console.warn("Could not load saved payment information:", error);
+field("cancelProfile").addEventListener("click", renderProfile);
+field("avatarInput").addEventListener("change", () => {
+  const file = field("avatarInput").files[0];
+  if (!file || !saved) return;
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 512000) {
+    showToast("Choose a JPG, PNG or WebP smaller than 500 KB.");
     return;
   }
-
-  if (data?.bank_name && data?.bank_account_name && data?.bank_account_number) {
-    loadBankInformation({
-      bankName: data.bank_name,
-      accountName: data.bank_account_name,
-      accountNumber: data.bank_account_number,
-      currency: data.bank_currency || "KZT",
-    });
-  }
-}
-
-function loadProfile() {
-  const profile = getProfile();
-
-  document.getElementById("fullName").value = profile.fullName;
-  document.getElementById("professionalTitle").value =
-    profile.professionalTitle;
-  document.getElementById("email").value = profile.email;
-  document.getElementById("phone").value = profile.phone;
-  document.getElementById("location").value = profile.location;
-  document.getElementById("bio").value = profile.bio;
-  document.getElementById("website").value = profile.website;
-  document.getElementById("instagram").value = profile.instagram;
-  document.getElementById("facebook").value = profile.facebook;
-
-  updateProfilePreview(profile);
-}
-
-function updateProfilePreview(profile) {
-  const name = profile.fullName || "Photographer";
-  document.getElementById("profileDisplayName").textContent = name;
-  document.getElementById("profileDisplayLocation").textContent =
-    profile.location || "Location not set";
-
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  let initials = "";
-  if (words.length >= 2) {
-    initials = words[0][0] + words[words.length - 1][0];
-  } else if (words.length === 1) {
-    initials = words[0].substring(0, 2);
-  } else {
-    initials = "PH";
-  }
-  document.getElementById("avatarInitials").textContent =
-    initials.toUpperCase();
-
-  const avatar = document.getElementById("profileAvatar");
-  if (profile.avatar) {
-    avatar.innerHTML = `
-            <img
-                src="${profile.avatar}"
-                alt="Profile photo"
-            >
-        `;
-  } else {
-    avatar.innerHTML = `
-            <span id="avatarInitials">
-                ${initials.toUpperCase()}
-            </span>
-        `;
-  }
-}
-
-function loadBankInformation(bank = defaultBank) {
-  document.getElementById("bankName").value = bank.bankName;
-  document.getElementById("accountName").value = bank.accountName;
-  document.getElementById("accountNumber").value = bank.accountNumber;
-  document.getElementById("paymentCurrency").value = bank.currency;
-}
-
-document
-  .getElementById("profileForm")
-  .addEventListener("submit", function (event) {
-    event.preventDefault();
-
-    const profile = {
-      fullName: document.getElementById("fullName").value.trim(),
-      professionalTitle: document
-        .getElementById("professionalTitle")
-        .value.trim(),
-      email: document.getElementById("email").value.trim(),
-      phone: document.getElementById("phone").value.trim(),
-      location: document.getElementById("location").value.trim(),
-      bio: document.getElementById("bio").value.trim(),
-      website: document.getElementById("website").value.trim(),
-      instagram: document.getElementById("instagram").value.trim(),
-      facebook: document.getElementById("facebook").value.trim(),
-      avatar: getProfile().avatar || "",
-    };
-
-    if (saveProfile(profile)) {
-      updateProfilePreview(profile);
-      showToast("Profile saved successfully.");
-    }
-  });
-
-document
-  .getElementById("bankForm")
-  .addEventListener("submit", async function (event) {
-    event.preventDefault();
-
-    const bank = {
-      bankName: document.getElementById("bankName").value.trim(),
-      accountName: document.getElementById("accountName").value.trim(),
-      accountNumber: document.getElementById("accountNumber").value.trim(),
-      currency: document.getElementById("paymentCurrency").value,
-    };
-
-    const user = await getCurrentUser();
-    if (!user || user.is_anonymous) {
-      showToast("Please sign in before saving payment information.");
-      return;
-    }
-
-    if (!bank.bankName || !bank.accountName || !bank.accountNumber) {
-      showToast("Enter the bank, account holder and receiving account number.");
-      return;
-    }
-    const { error } = await supabaseClient
-      .from("profiles")
-      .upsert({
-        id: user.id,
-        email: user.email,
-        ...(!user.user_metadata?.full_name ? {} : { full_name: user.user_metadata.full_name }),
-        bank_name: bank.bankName,
-        bank_account_name: bank.accountName,
-        bank_account_number: bank.accountNumber,
-        bank_currency: bank.currency,
-      })
-      .select("id")
-      .single();
-
-    if (error) {
-      console.error("Could not save payment information:", error);
-      showToast("Could not save payment information. Please try again.");
-      return;
-    }
-
-    showToast("Payment information saved successfully.");
-  });
-
-document
-  .getElementById("avatarInput")
-  .addEventListener("change", function (event) {
-    const file = event.target.files[0];
-    if (!file) {
-      return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-      showToast("Please select an image.");
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = function (e) {
-      const profile = getProfile();
-      profile.avatar = e.target.result;
-      saveProfile(profile);
-      updateProfilePreview(profile);
-      showToast("Profile photo updated.");
-    };
-
-    reader.readAsDataURL(file);
-  });
-
-document.getElementById("cancelProfile").addEventListener("click", function () {
-  loadProfile();
-  showToast("Changes discarded.");
+  const reader = new FileReader();
+  reader.onload = () => {
+    avatar = reader.result;
+    renderAvatar();
+    showToast("Choose Save Changes to save your photo.");
+  };
+  reader.readAsDataURL(file);
 });
 
 document
@@ -246,14 +95,14 @@ document
 document
   .getElementById("notificationToggle")
   .addEventListener("change", function () {
-    localStorage.setItem("shotmarket_notifications", this.checked);
+    localStorage.setItem(`shotmarket_notifications_${user?.id}`, this.checked);
     showToast(
       this.checked ? "Notifications enabled." : "Notifications disabled.",
     );
   });
 
 function loadNotificationState() {
-  const saved = localStorage.getItem("shotmarket_notifications");
+  const saved = localStorage.getItem(`shotmarket_notifications_${user?.id}`);
   if (saved !== null) {
     document.getElementById("notificationToggle").checked = saved === "true";
   }
@@ -290,10 +139,28 @@ function loadStatistics() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", async function () {
-  loadBankInformation();
-  await syncBankInformation();
-  loadProfile();
-  loadNotificationState();
-  loadStatistics();
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    user = await getCurrentUser();
+    if (!user || user.is_anonymous) {
+      window.location.replace("login.html");
+      return;
+    }
+    const { data, error } = await supabaseClient.from("profiles")
+      .select("id, full_name, profile_details, avatar_url, bank_name, bank_account_name, bank_account_number, bank_currency")
+      .eq("id", user.id).maybeSingle();
+    if (error) throw error;
+    saved = { ...data, full_name: data?.full_name || user.user_metadata?.full_name || user.email.split("@")[0] };
+    renderProfile();
+    field("bankName").value = data?.bank_name || "";
+    field("accountName").value = data?.bank_account_name || "";
+    field("accountNumber").value = data?.bank_account_number || "";
+    field("paymentCurrency").value = data?.bank_currency || "KZT";
+    field("profileForm").inert = false;
+    field("bankForm").inert = false;
+    loadNotificationState();
+    loadStatistics();
+  } catch (error) {
+    showToast("Could not load your profile. Reload and try again.");
+  }
 });

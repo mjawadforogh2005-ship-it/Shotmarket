@@ -60,7 +60,7 @@
           <div class="profile-cover"></div>
           <div class="profile-avatar-container">
             <div class="profile-avatar" id="profileAvatar">
-              <span id="avatarInitials">MJ</span>
+              <span id="avatarInitials">PH</span>
             </div>
             <label for="avatarInput" class="avatar-upload">
               <i class="fa-solid fa-camera"></i>
@@ -69,11 +69,11 @@
           </div>
 
           <div class="profile-main-content">
-            <h2 id="profileDisplayName">Mohammad Jawad</h2>
+            <h2 id="profileDisplayName">Photographer</h2>
             <p class="profile-role">Professional Photographer</p>
             <p class="profile-location">
               <i class="fa-solid fa-location-dot"></i>
-              <span id="profileDisplayLocation"> Astana, Kazakhstan </span>
+              <span id="profileDisplayLocation"> </span>
             </p>
 
             <div class="profile-divider"></div>
@@ -103,7 +103,7 @@
             <i class="fa-solid fa-user-pen"></i>
           </div>
 
-          <form id="profileForm">
+          <form id="profileForm" inert>
             <div class="form-row">
               <div class="form-group">
                 <label for="fullName"> Full Name </label>
@@ -113,7 +113,7 @@
                     type="text"
                     id="fullName"
                     placeholder="Your full name"
-                    value="Mohammad Jawad"
+
                     required
                   />
                 </div>
@@ -126,7 +126,7 @@
                     type="text"
                     id="professionalTitle"
                     placeholder="Professional Photographer"
-                    value="Professional Photographer"
+
                   />
                 </div>
               </div>
@@ -139,7 +139,7 @@
                   type="email"
                   id="email"
                   placeholder="photographer@example.com"
-                  value="photographer@example.com"
+                  readonly
                 />
               </div>
             </div>
@@ -158,7 +158,7 @@
                   type="text"
                   id="location"
                   placeholder="City, Country"
-                  value="Astana, Kazakhstan"
+
                 />
               </div>
             </div>
@@ -169,7 +169,7 @@
                 rows="5"
                 placeholder="Tell your clients about yourself, your photography style and experience..."
               >
-Professional photographer specializing in events, portraits and memorable moments.</textarea
+</textarea
               >
             </div>
             <div class="form-group">
@@ -234,7 +234,7 @@ Professional photographer specializing in events, portraits and memorable moment
           </div>
         </div>
 
-        <form id="bankForm">
+        <form id="bankForm" inert>
           <div class="form-row">
             <div class="form-group">
               <label for="bankName"> Bank Name </label>
@@ -278,6 +278,7 @@ Professional photographer specializing in events, portraits and memorable moment
                   <option value="USD">USD — US Dollar</option>
                   <option value="KZT">KZT — Kazakhstani Tenge</option>
                   <option value="EUR">EUR — Euro</option>
+                  <option value="GBP">GBP — British Pound</option>
                   <option value="AFN">AFN — Afghan Afghani</option>
                 </select>
               </div>

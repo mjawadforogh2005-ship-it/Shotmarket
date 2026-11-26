@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   const session = sessionData?.session;
 
-  if (!session) {
+  if (!session || session.user.is_anonymous) {
     window.location.href = "login.html";
     return;
   }
@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   const user = session.user;
 
   console.log("Logged in photographer:", user);
-  await loadProfile(user.id);
+  await loadProfile(user);
   await loadDashboardData(user.id);
   const logoutButton = document.getElementById("logoutButton");
 
@@ -46,12 +46,12 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   }
 });
-async function loadProfile(userId) {
+async function loadProfile(user) {
   try {
     const { data, error } = await dashboardSupabase
       .from("profiles")
       .select("full_name, avatar_url")
-      .eq("id", userId)
+      .eq("id", user.id)
       .maybeSingle();
 
     if (error) {
@@ -59,14 +59,14 @@ async function loadProfile(userId) {
       return;
     }
 
-    const fullName = data?.full_name || "Photographer";
+    const fullName = data?.full_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Photographer";
 
     const welcomeName = document.getElementById("welcomeName");
 
     if (welcomeName) {
       welcomeName.textContent = fullName;
     }
-    const navUserName = document.getElementById("navUserName");
+    const navUserName = document.getElementById("userDisplayName");
 
     if (navUserName) {
       navUserName.textContent = fullName;
@@ -75,11 +75,7 @@ async function loadProfile(userId) {
     const avatar = document.getElementById("userAvatar");
 
     if (avatar) {
-      if (data?.avatar_url) {
-        avatar.src = data.avatar_url;
-      } else {
-        avatar.textContent = getInitials(fullName);
-      }
+      avatar.textContent = getInitials(fullName);
     }
   } catch (error) {
     console.error("Profile error:", error);

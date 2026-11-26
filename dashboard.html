@@ -51,7 +51,7 @@
           </a>
         </nav>
 
-        <div class="dashboard-user">
+        <a class="dashboard-user" href="profile.html" aria-label="Edit photographer profile and payment information">
           <div class="user-avatar" id="userAvatar">MJ</div>
 
           <div class="user-info">
@@ -59,15 +59,8 @@
             <span> Photographer </span>
           </div>
 
-          <button
-            class="user-menu"
-            type="button"
-            id="userMenuButton"
-            aria-label="User menu"
-          >
-            <i class="fa-solid fa-chevron-down"></i>
-          </button>
-        </div>
+          <span class="user-menu" aria-hidden="true">&#8250;</span>
+        </a>
       </div>
     </header>
     <main class="dashboard-main">
@@ -319,39 +312,6 @@
     <script src="js/dashboard.js"></script>
     <script type="module" src="./js/payments-dashboard.js"></script>
 
-    <script>
-      document.addEventListener("DOMContentLoaded", async function () {
-        const user = await requireLogin();
 
-        if (!user) {
-          return;
-        }
-        console.log("Logged in photographer:", user);
-        const fullName =
-          user.user_metadata?.full_name ||
-          user.email?.split("@")[0] ||
-          "Photographer";
-        const userDisplayName = document.getElementById("userDisplayName");
-
-        if (userDisplayName) {
-          userDisplayName.textContent = fullName;
-        }
-        const welcomeName = document.getElementById("welcomeName");
-        if (welcomeName) {
-          welcomeName.textContent = fullName;
-        }
-        const userAvatar = document.getElementById("userAvatar");
-        if (userAvatar) {
-          const initials = fullName
-            .split(" ")
-            .filter(Boolean)
-            .map((word) => word.charAt(0))
-            .join("")
-            .toUpperCase()
-            .slice(0, 2);
-          userAvatar.textContent = initials || "SM";
-        }
-      });
-    </script>
   </body>
 </html>
