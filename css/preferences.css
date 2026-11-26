@@ -1,0 +1,45 @@
+[data-preferences] {
+  position: fixed;
+  inset-inline-end: .6rem;
+  bottom: max(.5rem, env(safe-area-inset-bottom));
+  z-index: 1001;
+  display: flex;
+  gap: .3rem;
+  padding: .25rem;
+  background: #172435;
+  border: 1px solid #667488;
+  border-radius: .65rem;
+}
+[data-preferences] :is(select, button) {
+  width: auto;
+  min-height: 32px;
+  background: #172435;
+  color: #fff;
+  border: 0;
+  padding: .25rem .45rem;
+  font: 500 .85rem/1.4 system-ui;
+}
+body:has(.purchase-bar) [data-preferences] { bottom: 5.5rem; }
+html[dir=rtl] body { font-family: Tahoma, Arial, sans-serif; }
+html[dir=rtl] :is(input[type=email], input[type=url], input[type=tel], #accountNumber, #iban) { direction: ltr; }
+html[data-theme=day] {
+  color-scheme: light;
+  --color-bg: #f5f6f8;
+  --color-bg-secondary: #fff;
+  --color-bg-card: #fff;
+  --color-text: #172435;
+  --color-text-secondary: #43546b;
+  --color-primary: #865b04;
+  --color-border: #c8d2de;
+}
+html[data-theme=day] body { color: #172435; background: #f5f6f8; }
+html[data-theme=day] :is(main, .auth-page, .auth-container, .auth-form-section, .auth-form-wrapper, .auth-visual, section, aside, footer, nav, .navbar, header, [class*="-card"], .dashboard-user, .dashboard-album, .payment-request-card, .purchase-bar, .bank-info, .bank-item, .profile-form, .upload-form, .success-modal-card, .lightbox-content) {
+  color: #172435;
+  background-color: #fff;
+  background-image: none;
+  border-color: #c8d2de;
+}
+html[data-theme=day] :is(h1,h2,h3,h4,strong,label,summary,nav a,.navbar a) { color: #172435; }
+html[data-theme=day] :is(p,small,li,span,footer a) { color: #384b60; }
+html[data-theme=day] :is(input,textarea,select,button,.secondary-btn) { color: #172435; background-color: #eef2f6; border-color: #a5b3c2; }
+html[data-theme=day] [data-preferences],html[data-theme=day] [data-preferences] :is(button,select) { background: #fff; color: #172435; }

@@ -249,37 +249,67 @@ function renderRecentAlbums(albums, photos) {
       const title = document.createElement("summary");
       title.textContent = "Restore missing original";
       restore.append(title);
-      for (const photo of albumPhotos) {
-        const label = document.createElement("label");
-        label.style.display = "block";
-        label.textContent = photo.file_name + " ";
-        const picker = document.createElement("input");
-        picker.type = "file";
-        picker.accept = "image/*";
-        picker.onchange = async () => {
-          const file = picker.files[0];
-          if (!file) return;
-          if (file.name !== photo.file_name || !file.type.startsWith("image/")) {
-            alert("Choose the original image with the filename shown.");
-            picker.value = "";
+      const picker = document.createElement("input");
+      picker.type = "file";
+      picker.multiple = true;
+      picker.accept = "image/*";
+      picker.setAttribute("aria-label", "Choose photos to restore");
+      const assignments = document.createElement("div");
+      restore.append(picker, assignments);
+      picker.onchange = () => {
+        assignments.replaceChildren();
+        const files = Array.from(picker.files);
+        if (!files.length) return;
+        if (files.length > albumPhotos.length || files.some(file => !file.type.startsWith("image/"))) {
+          alert(window.shotmarketText("Choose up to one image per existing photo in this album."));
+          picker.value = "";
+          return;
+        }
+        const matched = files.map(file => albumPhotos.find(photo => photo.file_name === file.name));
+        const remaining = albumPhotos.filter(photo => !matched.includes(photo));
+        const rows = files.map((file, index) => {
+          const label = document.createElement("label");
+          label.style.display = "block";
+          label.append(file.name + " → ");
+          const select = document.createElement("select");
+          for (const photo of albumPhotos) select.add(new Option(photo.file_name, photo.id));
+          select.value = (matched[index] || remaining.shift()).id;
+          label.append(select);
+          assignments.append(label);
+          return {file, select, label};
+        });
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "secondary-button";
+        save.textContent = "Restore selected photos";
+        assignments.append(save);
+        save.onclick = async () => {
+          const pending = rows.filter(row => row.label.isConnected);
+          if (new Set(pending.map(row => row.select.value)).size !== pending.length) {
+            alert(window.shotmarketText("Choose a different destination for each image."));
             return;
           }
-          picker.disabled = true;
+          save.disabled = picker.disabled = true;
+          pending.forEach(row => row.select.disabled = true);
           try {
-            const {error} = await dashboardSupabase.storage.from("shotmarket-private")
-              .upload(photo.storage_path, file, {upsert:false, contentType:file.type});
-            if (error) throw error;
-            alert("Original restored. The customer can retry their approved download.");
-          } catch (error) {
-            alert("Restore failed: " + error.message);
-          } finally {
+            for (const row of pending) {
+              const photo = albumPhotos.find(item => item.id === row.select.value);
+              const {error} = await dashboardSupabase.storage.from("shotmarket-private")
+                .upload(photo.storage_path, row.file, {upsert:false, contentType:row.file.type});
+              if (error) throw new Error(row.file.name + ": " + error.message);
+              row.label.remove();
+            }
             picker.value = "";
-            picker.disabled = false;
+            assignments.replaceChildren();
+            alert(window.shotmarketText("Selected photos restored."));
+          } catch (error) {
+            alert(error.message);
+          } finally {
+            pending.forEach(row => row.select.disabled = false);
+            save.disabled = picker.disabled = false;
           }
         };
-        label.append(picker);
-        restore.append(label);
-      }
+      };
       card.append(restore);
     }
     remove.className = "secondary-button";
