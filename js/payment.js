@@ -358,6 +358,8 @@ function showDownloadSection(paymentId, albumId, selectedPhotoIds) {
   if (!downloadList) {
     return;
   }
+  if (downloadList.dataset.paymentId === paymentId) return;
+  downloadList.dataset.paymentId = paymentId;
   downloadList.innerHTML = `
         <button
             id="downloadPhotosBtn"
@@ -400,7 +402,8 @@ async function requestDownloads(paymentId, albumId, selectedPhotoIds) {
       },
     });
     if (error) {
-      throw error;
+      const reason = await error.context?.json?.().catch(() => null);
+      throw new Error(reason?.error || "Could not reach the download service. Please retry.");
     }
     if (!data || !data.success || !Array.isArray(data.downloads)) {
       throw new Error(data?.error || "Could not prepare downloads.");
@@ -411,6 +414,7 @@ async function requestDownloads(paymentId, albumId, selectedPhotoIds) {
     results.innerHTML = `
             <div class="download-success">
                 <p>Your secure download links are ready. They will expire in 2 hours.</p>
+                ${data.missing ? "<p>Some originals are unavailable. Ask the photographer to restore them, then refresh this page.</p>" : ""}
             </div>
             ${data.downloads
               .map(
@@ -423,7 +427,7 @@ async function requestDownloads(paymentId, albumId, selectedPhotoIds) {
                         </span>
                     </div>
                     <a
-                        href="${download.downloadUrl}"
+                        href="${escapeHtml(download.downloadUrl)}"
                         download
                         class="download-link-btn"
                         rel="noopener noreferrer"
@@ -443,7 +447,7 @@ async function requestDownloads(paymentId, albumId, selectedPhotoIds) {
     button.disabled = true;
   } catch (error) {
     console.error("Download error:", error);
-    let errorMessage = "Could not prepare your downloads. Please try again.";
+    let errorMessage = error.message || "Could not prepare your downloads. Please try again.";
     if (error?.message?.includes("Payment has not been approved")) {
       errorMessage =
         "Your payment is still pending. The photographer will approve it shortly.";
@@ -457,7 +461,7 @@ async function requestDownloads(paymentId, albumId, selectedPhotoIds) {
     results.innerHTML = `
             <div class="download-error">
                 <i class="fa-solid fa-exclamation-circle"></i>
-                <p>${errorMessage}</p>
+                <p>${escapeHtml(errorMessage)}</p>
             </div>
         `;
     button.disabled = false;

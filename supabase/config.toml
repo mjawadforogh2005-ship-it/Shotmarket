@@ -1,3 +1,6 @@
+[functions.download-access]
+verify_jwt = false
+
 [functions.gallery-access]
 verify_jwt = false
 

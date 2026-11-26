@@ -244,6 +244,44 @@ function renderRecentAlbums(albums, photos) {
             `;
 
     const remove = document.createElement("button");
+    if (albumPhotos.length) {
+      const restore = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = "Restore missing original";
+      restore.append(title);
+      for (const photo of albumPhotos) {
+        const label = document.createElement("label");
+        label.style.display = "block";
+        label.textContent = photo.file_name + " ";
+        const picker = document.createElement("input");
+        picker.type = "file";
+        picker.accept = "image/*";
+        picker.onchange = async () => {
+          const file = picker.files[0];
+          if (!file) return;
+          if (file.name !== photo.file_name || !file.type.startsWith("image/")) {
+            alert("Choose the original image with the filename shown.");
+            picker.value = "";
+            return;
+          }
+          picker.disabled = true;
+          try {
+            const {error} = await dashboardSupabase.storage.from("shotmarket-private")
+              .upload(photo.storage_path, file, {upsert:false, contentType:file.type});
+            if (error) throw error;
+            alert("Original restored. The customer can retry their approved download.");
+          } catch (error) {
+            alert("Restore failed: " + error.message);
+          } finally {
+            picker.value = "";
+            picker.disabled = false;
+          }
+        };
+        label.append(picker);
+        restore.append(label);
+      }
+      card.append(restore);
+    }
     remove.className = "secondary-button";
     remove.type = "button";
     remove.textContent = "Delete album";

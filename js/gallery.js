@@ -38,51 +38,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   await loadGallery();
-  async function requestPurchasedDownloads() {
-    try {
-      const sessionResult = await supabase.auth.getSession();
-      const session = sessionResult?.data?.session;
-      if (!session) {
-        alert("Please log in to download your purchased photos.");
-        return;
-      }
-      const response = await fetch(
-        `${SUPABASE_URL}/functions/v1/download-access`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({
-            albumId: albumId,
-            photoIds: selectedPhotos,
-          }),
-        },
-      );
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || "Download authorization failed.");
-      }
-      if (!result.downloads || result.downloads.length === 0) {
-        throw new Error("No purchased downloads are available.");
-      }
-      result.downloads.forEach((download, index) => {
-        setTimeout(() => {
-          const link = document.createElement("a");
-          link.href = download.downloadUrl;
-          link.download = download.fileName;
-          link.target = "_blank";
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-        }, index * 700);
-      });
-    } catch (error) {
-      console.error("Download error:", error);
-      alert(error.message || "Could not download your photos.");
+  function requestPurchasedDownloads() {
+    if (sessionStorage.getItem("shotmarket_payment_album") !== albumId || !sessionStorage.getItem("shotmarket_payment_id")) {
+      alert("Open the checkout tab where you submitted your receipt to download purchased photos.");
+      return;
     }
+    location.assign("payment.html?" + new URLSearchParams({album: albumId, token: galleryToken}));
   }
   async function loadGallery() {
     try {
