@@ -13,13 +13,10 @@ const ShotMarketConfig = {
     anonKey: "sb_publishable_16S4x_HPLxfsUk1RTgR4Qw_gnvlyqD_",
   },
   getBaseURL: function () {
-    if (this.isDevelopment()) {
-      return `${window.location.protocol}//${window.location.hostname}:${window.location.port}`;
-    }
-    return "https://shotmarket.com";
+    return new URL(".", window.location.href).href.replace(/\/$/, "");
   },
   getProductionDomain: function () {
-    return "shotmarket.com";
+    return window.location.hostname;
   },
 
   getGalleryURL: function (albumId, galleryToken) {

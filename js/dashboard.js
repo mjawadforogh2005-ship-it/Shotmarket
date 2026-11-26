@@ -255,8 +255,10 @@ function renderRecentAlbums(albums, photos) {
     button.addEventListener("click", function () {
       const albumId = button.dataset.albumId;
 
-      window.location.href =
-        "gallery.html?album=" + encodeURIComponent(albumId);
+      const album = albums.find((item) => item.id === albumId);
+      const link = generateGalleryURL(albumId, album?.gallery_token);
+      if (link) window.location.assign(link);
+      else alert("This album has no gallery token. Please contact the photographer.");
     });
   });
 }

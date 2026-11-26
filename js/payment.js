@@ -69,11 +69,21 @@ document.addEventListener("DOMContentLoaded", async function () {
   }
 
   let paymentDetails;
+  const galleryLink = new URL("gallery.html", window.location.href);
+  galleryLink.search = new URLSearchParams({ album: albumId, token: galleryToken });
+  document.querySelectorAll('a[href="gallery.html"]').forEach((link) => {
+    link.href = galleryLink.href;
+  });
   try {
     const { data, error } = await supabase.functions.invoke("payment-details", {
       body: { albumId, galleryToken, selectedPhotoIds },
     });
-    if (error || !data?.album || !Array.isArray(data.photos)) {
+    if (error) {
+      const response = error.context;
+      const reason = await response?.json?.().catch(() => null);
+      throw new Error(reason?.error || reason?.message || "Checkout could not reach the payment service.");
+    }
+    if (!data?.album || !Array.isArray(data.photos) || !data.bankInformation?.accountNumber) {
       throw new Error(
         data?.error || error?.message || "Could not load payment details.",
       );
@@ -87,6 +97,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   const album = paymentDetails.album;
   const photos = paymentDetails.photos;
+  selectedPhotoIds = photos.map((photo) => photo.id);
 
   const albumName = document.getElementById("albumName");
 
@@ -169,6 +180,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   const confirmPayment = document.getElementById("confirmPayment");
 
   if (confirmPayment) {
+    confirmPayment.disabled = false;
     confirmPayment.addEventListener("click", async function () {
       confirmPayment.disabled = true;
 
@@ -234,8 +246,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   if (returnToGallery) {
     returnToGallery.addEventListener("click", function () {
-      window.location.href =
-        "gallery.html?album=" + encodeURIComponent(albumId);
+      window.location.assign(galleryLink.href);
     });
   }
 });
@@ -469,7 +480,7 @@ function showError(message) {
     albumName.textContent = "Payment Error";
   }
 
-  alert(message);
+  document.getElementById("albumDetails").textContent = message;
 }
 
 async function copyText(text, button) {

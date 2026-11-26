@@ -1,5 +1,4 @@
 const PROFILE_STORAGE_KEY = "shotmarket_profile";
-const BANK_STORAGE_KEY = "shotmarket_bank_information";
 
 const defaultProfile = {
   fullName: "Mohammad Jawad",
@@ -51,35 +50,6 @@ function saveProfile(profile) {
   }
 }
 
-function getBankInformation() {
-  try {
-    const savedBank = localStorage.getItem(BANK_STORAGE_KEY);
-    if (!savedBank) {
-      return {
-        ...defaultBank,
-      };
-    }
-    return {
-      ...defaultBank,
-      ...JSON.parse(savedBank),
-    };
-  } catch (error) {
-    console.error("Could not load bank information:", error);
-    return {
-      ...defaultBank,
-    };
-  }
-}
-
-function saveBankInformation(bank) {
-  try {
-    localStorage.setItem(BANK_STORAGE_KEY, JSON.stringify(bank));
-    return true;
-  } catch (error) {
-    console.error("Could not save bank information:", error);
-    return false;
-  }
-}
 
 async function syncBankInformation() {
   const user = await getCurrentUser();
@@ -97,7 +67,7 @@ async function syncBankInformation() {
   }
 
   if (data?.bank_name && data?.bank_account_name && data?.bank_account_number) {
-    saveBankInformation({
+    loadBankInformation({
       bankName: data.bank_name,
       accountName: data.bank_account_name,
       accountNumber: data.bank_account_number,
@@ -158,8 +128,7 @@ function updateProfilePreview(profile) {
   }
 }
 
-function loadBankInformation() {
-  const bank = getBankInformation();
+function loadBankInformation(bank = defaultBank) {
   document.getElementById("bankName").value = bank.bankName;
   document.getElementById("accountName").value = bank.accountName;
   document.getElementById("accountNumber").value = bank.accountNumber;
@@ -205,20 +174,28 @@ document
     };
 
     const user = await getCurrentUser();
-    if (!user) {
+    if (!user || user.is_anonymous) {
       showToast("Please sign in before saving payment information.");
       return;
     }
 
+    if (!bank.bankName || !bank.accountName || !bank.accountNumber) {
+      showToast("Enter the bank, account holder and receiving account number.");
+      return;
+    }
     const { error } = await supabaseClient
       .from("profiles")
-      .update({
+      .upsert({
+        id: user.id,
+        email: user.email,
+        ...(!user.user_metadata?.full_name ? {} : { full_name: user.user_metadata.full_name }),
         bank_name: bank.bankName,
         bank_account_name: bank.accountName,
         bank_account_number: bank.accountNumber,
         bank_currency: bank.currency,
       })
-      .eq("id", user.id);
+      .select("id")
+      .single();
 
     if (error) {
       console.error("Could not save payment information:", error);
@@ -226,7 +203,6 @@ document
       return;
     }
 
-    saveBankInformation(bank);
     showToast("Payment information saved successfully.");
   });
 
@@ -315,9 +291,9 @@ function loadStatistics() {
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
+  loadBankInformation();
   await syncBankInformation();
   loadProfile();
-  loadBankInformation();
   loadNotificationState();
   loadStatistics();
 });
