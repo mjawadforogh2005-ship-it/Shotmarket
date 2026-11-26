@@ -621,3 +621,10 @@ body {
     height: 50px;
   }
 }
+.payment-actions .receipt-btn,
+.payment-actions .reject-payment-btn {
+  padding: 0.7rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.7rem;
+  color: inherit;
+}

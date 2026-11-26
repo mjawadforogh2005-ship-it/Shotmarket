@@ -180,6 +180,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   const confirmPayment = document.getElementById("confirmPayment");
 
   if (confirmPayment) {
+    const requestId = crypto.randomUUID();
     confirmPayment.disabled = false;
     confirmPayment.addEventListener("click", async function () {
       confirmPayment.disabled = true;
@@ -190,6 +191,16 @@ document.addEventListener("DOMContentLoaded", async function () {
                     `;
 
       try {
+        const file = document.getElementById("transferReceipt").files[0];
+        if (!file || !["application/pdf", "image/jpeg", "image/png"].includes(file.type) || file.size > 3 * 1024 * 1024) {
+          throw new Error("Choose a PDF, JPG or PNG receipt up to 3 MB.");
+        }
+        const receipt = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = () => reject(new Error("Could not read this receipt."));
+          reader.readAsDataURL(file);
+        });
         await getCustomerSession();
         const { data, error } = await supabase.functions.invoke(
           "create-payment",
@@ -198,12 +209,15 @@ document.addEventListener("DOMContentLoaded", async function () {
               albumId,
               galleryToken,
               selectedPhotoIds,
-              currency: paymentDetails.currency || "KZT",
+              receipt,
+              receiptType: file.type,
+              requestId,
             },
           },
         );
         if (error) {
-          throw error;
+          const reason = await error.context?.json?.().catch(() => null);
+          throw new Error(reason?.error || reason?.message || error.message);
         }
         if (!data?.success || !data?.payment) {
           throw new Error(data?.error || "Could not create payment.");
@@ -221,7 +235,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const confirmedAmount = Number(payment.amount);
         const paymentAmountElement = document.getElementById("paymentAmount");
         if (paymentAmountElement) {
-          paymentAmountElement.textContent = `${confirmedAmount.toLocaleString()} KZT`;
+          paymentAmountElement.textContent = confirmedAmount.toLocaleString();
         }
 
         showSuccessModal();
@@ -254,7 +268,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 async function checkPaymentStatus() {
   const paymentId = sessionStorage.getItem("shotmarket_payment_id");
   const albumId = sessionStorage.getItem("shotmarket_payment_album");
-  if (!paymentId || !albumId) {
+  if (!paymentId || albumId !== new URLSearchParams(location.search).get("album")) {
     return;
   }
   const { data: payment, error } = await supabase

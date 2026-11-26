@@ -26,6 +26,7 @@ async function loadPayments() {
                 amount,
                 currency,
                 status,
+                receipt_type,
                 payment_method,
                 selected_photos,
                 created_at,
@@ -36,6 +37,7 @@ async function loadPayments() {
             `,
       )
       .eq("status", "pending")
+      .eq("user_id", user.id)
       .order("created_at", {
         ascending: false,
       });
@@ -83,7 +85,7 @@ async function loadPayments() {
                                 <strong>${Number(
                                   payment.amount,
                                 ).toLocaleString()}</strong>
-                                <span>${payment.currency}</span>
+                                <span>${escapeHtml(payment.currency)}</span>
                             </div>
                         </div>
                         <div class="payment-details">
@@ -112,13 +114,15 @@ async function loadPayments() {
                             </div>
                         </div>
                         <div class="payment-actions">
+                            ${payment.receipt_type ? `<button type="button" class="receipt-btn" data-payment-id="${payment.id}">Download receipt</button>` : "<span>No receipt attached</span>"}
+                            <button type="button" class="reject-payment-btn" data-payment-id="${payment.id}">Reject</button>
                             <button
                                 class="approve-payment-btn"
                                 data-payment-id="${payment.id}"
                                 title="Confirm you received this payment"
                             >
                                 <i class="fa-solid fa-check"></i>
-                                Mark as Paid
+                                Accept payment
                             </button>
                         </div>
                     </div>
@@ -129,6 +133,23 @@ async function loadPayments() {
       button.addEventListener("click", () =>
         approvePayment(button.dataset.paymentId, button),
       );
+    });
+    paymentsContainer.querySelectorAll(".reject-payment-btn").forEach(button => {
+      button.onclick = () => approvePayment(button.dataset.paymentId, button, "failed");
+    });
+    paymentsContainer.querySelectorAll(".receipt-btn").forEach(button => {
+      button.onclick = async () => {
+        const {data, error} = await supabase.from("payments").select("receipt_type,receipt_data")
+          .eq("id",button.dataset.paymentId).eq("user_id",user.id).single();
+        if (error || !data?.receipt_data) return alert("Could not retrieve this receipt.");
+        const bytes = Uint8Array.from(atob(data.receipt_data), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], {type: "application/octet-stream"}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "transfer-receipt." + ({"application/pdf":"pdf","image/png":"png","image/jpeg":"jpg"}[data.receipt_type] || "bin");
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      };
     });
   } catch (error) {
     console.error("Could not load payments:", error);
@@ -141,11 +162,12 @@ async function loadPayments() {
         `;
   }
 }
-async function approvePayment(paymentId, button) {
+async function approvePayment(paymentId, button, status = "paid") {
   if (!button) {
     button = document.querySelector(`[data-payment-id="${paymentId}"]`);
   }
   const confirmed = confirm(
+    status === "failed" ? "Reject this transfer request?" :
     "⚠️  Before marking as paid, please confirm:\n\n✓ You verified the bank transfer\n✓ Amount matches the request\n✓ Payment is from the customer\n\nContinue?",
   );
   if (!confirmed) {
@@ -162,15 +184,15 @@ async function approvePayment(paymentId, button) {
     const { error } = await supabase
       .from("payments")
       .update({
-        status: "paid",
+        status,
         updated_at: new Date().toISOString(),
       })
       .eq("id", paymentId)
-      .eq("status", "pending");
+      .eq("status", "pending").select("id").single();
     if (error) {
       throw error;
     }
-    alert("✅ Payment confirmed! Customer can now download their photos.");
+    alert(status === "paid" ? "Payment accepted." : "Payment rejected.");
     await loadPayments();
   } catch (error) {
     console.error("Payment approval error:", error);
@@ -180,10 +202,7 @@ async function approvePayment(paymentId, button) {
     );
     if (button) {
       button.disabled = false;
-      button.innerHTML = `
-                <i class="fa-solid fa-check"></i>
-                Mark as Paid
-            `;
+      button.textContent = status === "paid" ? "Accept payment" : "Reject";
     }
   }
 }

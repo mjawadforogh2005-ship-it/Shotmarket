@@ -179,6 +179,9 @@
             </div>
           </div>
 
+          <label for="transferReceipt">Transfer receipt (PDF, JPG or PNG, up to 3 MB)</label>
+          <input type="file" id="transferReceipt" accept="application/pdf,image/jpeg,image/png" />
+          <p id="paymentStatus" role="status"></p>
           <button type="button" id="confirmPayment" class="confirm-payment" disabled>
             <span> I Have Made the Payment </span>
             <i class="fa-solid fa-arrow-right"></i>
@@ -244,11 +247,11 @@
           <i class="fa-solid fa-check"></i>
         </div>
 
-        <h2>Payment Confirmed</h2>
+        <h2>Receipt submitted</h2>
 
         <p>Your payment has been recorded successfully.</p>
 
-        <span class="demo-label"> DEMO TRANSACTION </span>
+        <span class="demo-label"> Awaiting photographer review </span>
 
         <button type="button" id="returnToGallery" class="return-gallery">
           Return to Gallery

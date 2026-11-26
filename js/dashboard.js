@@ -108,7 +108,7 @@ async function loadDashboardData(userId) {
     const photoList = photos || [];
     const { data: payments, error: paymentsError } = await dashboardSupabase
       .from("payments")
-      .select("*")
+      .select("status, amount")
       .eq("user_id", userId);
 
     if (paymentsError) {
@@ -182,7 +182,7 @@ function renderRecentAlbums(albums, photos) {
     return;
   }
 
-  const recentAlbums = albums.slice(0, 5);
+  const recentAlbums = albums;
 
   recentAlbums.forEach(function (album) {
     const albumPhotos = photos.filter((photo) => photo.album_id === album.id);
@@ -243,6 +243,23 @@ function renderRecentAlbums(albums, photos) {
                 </button>
             `;
 
+    const remove = document.createElement("button");
+    remove.className = "secondary-button";
+    remove.type = "button";
+    remove.textContent = "Delete album";
+    remove.addEventListener("click", async () => {
+      if (!confirm(`Permanently delete "${album.name}", its photo listings, payments and receipts? This cannot be undone.`)) return;
+      remove.disabled = true;
+      const { error } = await dashboardSupabase.from("albums").delete()
+        .eq("id", album.id).eq("user_id", album.user_id).select("id").single();
+      if (error) {
+        alert("Could not delete this album. Refresh and try again.");
+        remove.disabled = false;
+      } else {
+        location.reload();
+      }
+    });
+    card.appendChild(remove);
     container.appendChild(card);
   });
   const openButtons = container.querySelectorAll(".album-open");

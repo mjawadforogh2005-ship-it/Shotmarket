@@ -33,7 +33,9 @@ Deno.serve(async (request) => {
     albumId?: string;
     galleryToken?: string;
     selectedPhotoIds?: string[];
-    currency?: string;
+    receipt?: string;
+    receiptType?: string;
+    requestId?: string;
   };
   try {
     body = await request.json();
@@ -44,9 +46,9 @@ Deno.serve(async (request) => {
     albumId,
     galleryToken,
     selectedPhotoIds = [],
-    currency = "KZT",
+    receipt, receiptType, requestId,
   } = body;
-  if (!albumId || !galleryToken || !selectedPhotoIds.length) {
+  if (!albumId || !galleryToken || !Array.isArray(selectedPhotoIds) || !selectedPhotoIds.length) {
     return respond(
       { error: "Album, gallery token, and selected photos are required." },
       400,
@@ -78,6 +80,28 @@ Deno.serve(async (request) => {
     return respond({ error: "Gallery not found or token is invalid." }, 404);
 
   const uniquePhotoIds = [...new Set(selectedPhotoIds)];
+  if (!requestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return respond({error: "Invalid request identifier."}, 400);
+  }
+  const fields = "id, album_id, status, selected_photos, amount, currency";
+  const existing = () => admin.from("payments").select(fields).eq("id", requestId)
+    .eq("customer_id", userData.user.id).eq("album_id", album.id).maybeSingle();
+  const previous = await existing();
+  if (previous.data) return respond({success: true, payment: previous.data});
+  const signatures: Record<string, string> = {
+    "application/pdf": "%PDF-", "image/jpeg": "\xff\xd8\xff", "image/png": "\x89PNG\r\n\x1a\n",
+  };
+  if (typeof receipt !== "string" || receipt.length > 4194304 || !receiptType || !Object.hasOwn(signatures, receiptType)) {
+    return respond({error: "Attach a PDF, JPG or PNG up to 3 MB."}, 400);
+  }
+  try {
+    if (!atob(receipt).startsWith(signatures[receiptType])) throw new Error();
+  } catch {
+    return respond({error: "The receipt does not match its file type."}, 400);
+  }
+  const {data: profile} = await admin.from("profiles").select("bank_currency, bank_account_number")
+    .eq("id",album.user_id).maybeSingle();
+  if (!profile?.bank_account_number) return respond({error: "Photographer payment details are unavailable."}, 409);
   const { data: photos, error: photosError } = await admin
     .from("photos")
     .select("id, price")
@@ -101,12 +125,19 @@ Deno.serve(async (request) => {
       user_id: album.user_id,
       customer_id: userData.user.id,
       amount,
-      currency,
+      id: requestId,
+      currency: profile.bank_currency,
+      receipt_type: receiptType,
+      receipt_data: receipt,
       status: "pending",
       selected_photos: uniquePhotoIds,
     })
     .select("id, album_id, status, selected_photos, amount, currency")
     .single();
+  if (paymentError?.code === "23505") {
+    const duplicate = await existing();
+    if (duplicate.data) return respond({success: true, payment: duplicate.data});
+  }
   if (paymentError || !payment)
     return respond(
       { error: paymentError?.message || "Could not create payment." },

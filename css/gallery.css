@@ -1,3 +1,9 @@
+.gallery-header {
+  position: sticky;
+  top: 0;
+  display: flow-root;
+}
+
 .gallery-page {
   min-height: 100vh;
   padding-bottom: 130px;

@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         .from("payments")
         .select(
           `
-                            *,
+                            id, amount, currency, payment_method, status, created_at, selected_photos, album_id,
                             albums (
                                 id,
                                 name,

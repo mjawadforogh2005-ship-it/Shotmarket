@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.payment-details]
 verify_jwt = false
+
+[functions.create-payment]
+verify_jwt = false
