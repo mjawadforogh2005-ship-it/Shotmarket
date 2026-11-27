@@ -52,3 +52,11 @@
   color: var(--color-text-secondary);
   line-height: 1.8;
 }
+.launch-home { padding: clamp(9rem, 15vw, 13rem) 0 6rem; }
+.launch-home h1 { max-width: 18ch; font-size: clamp(2.5rem, 6vw, 5.5rem); line-height: 1.08; }
+.launch-home section > p { margin-block: 1.5rem; max-width: 52ch; color: var(--color-text-secondary); font-size: 1.15rem; }
+.launch-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1.5rem; }
+.launch-actions a:last-child { text-decoration: underline; text-underline-offset: .25em; }
+.launch-home .feature-grid { scroll-margin-top: 8rem; }
+.launch-home article h2 { margin-block-end: .6rem; font-size: 1.35rem; }
+@media (max-width: 760px) { .launch-home .feature-grid { grid-template-columns: 1fr; } }

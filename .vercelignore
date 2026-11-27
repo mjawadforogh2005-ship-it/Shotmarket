@@ -1,0 +1,9 @@
+.git
+.codex
+.agents
+.aws
+.env*
+supabase
+node_modules
+*.md
+preview

@@ -1,4 +1,24 @@
-window.shotmarketPhrases = `Have a question about your photography business, galleries, payments, or customer delivery? Send us a message.|درباره عکاسی، گالری‌ها، پرداخت یا تحویل عکس پرسشی دارید؟ برای ما پیام بفرستید.|لديك سؤال عن التصوير أو المعارض أو الدفع أو التسليم؟ أرسل لنا رسالة.
+window.shotmarketPhrases = `Deliver event photos through a private gallery.|عکس‌های رویداد را از طریق گالری خصوصی تحویل دهید.|سلّم صور المناسبات عبر معرض خاص.
+Create an album, share its QR code, and let clients choose the photos they want.|آلبوم بسازید و کد QR را به اشتراک بگذارید تا مشتریان عکس‌های دلخواه خود را انتخاب کنند.|أنشئ ألبوماً وشارك رمز QR ليختار العملاء الصور التي يريدونها.
+Create a photographer account|ساخت حساب عکاس|إنشاء حساب مصور
+Open a client gallery|ورود به گالری مشتری|فتح معرض العميل
+Upload an album|بارگذاری آلبوم|رفع ألبوم
+Add your event photos. Clients browse watermarked previews.|عکس‌های رویداد را بارگذاری کنید. مشتریان پیش‌نمایش‌های واترمارک‌دار را می‌بینند.|أضف صور المناسبة ليتصفح العملاء معاينات تحمل علامة مائية.
+Share the gallery|اشتراک‌گذاری گالری|مشاركة المعرض
+Give your client the gallery link or let them scan the album QR code.|پیوند گالری را به مشتری بدهید یا از او بخواهید کد QR آلبوم را اسکن کند.|أعطِ العميل رابط المعرض أو اطلب منه مسح رمز QR للألبوم.
+Approve and deliver|تأیید و تحویل|تأكيد وتسليم
+Check the transfer in your bank account and approve the receipt to release the purchased originals.|واریز را در حساب بانکی بررسی و رسید را تأیید کنید تا اصل عکس‌های خریداری‌شده در دسترس قرار گیرد.|تحقق من التحويل في حسابك البنكي وأكّد الإيصال لإتاحة الصور الأصلية المشتراة.
+Gallery help|راهنمای گالری|مساعدة المعرض
+For help with a specific order, contact the photographer who shared your gallery.|برای پیگیری سفارش با عکاسی که گالری را فرستاده تماس بگیرید.|للمساعدة بشأن طلبك تواصل مع المصور الذي شارك المعرض.
+Waiting for approval?|منتظر تأیید هستید؟|تنتظر الموافقة؟
+Your photographer checks the transfer against your receipt. Open checkout in the same browser to see the latest status.|عکاس واریز را با رسید تطبیق می‌دهد. برای مشاهده وضعیت، صفحه پرداخت را در همان مرورگر باز کنید.|يراجع المصور التحويل والإيصال. افتح صفحة الدفع في المتصفح نفسه للاطلاع على الحالة.
+Missing a download?|مشکل در دانلود؟|تعذّر تنزيل صورة؟
+Tell the photographer the album and photo name so they can check the original file. Keep your receipt for reference.|نام آلبوم و عکس را به عکاس بگویید تا فایل اصلی را بررسی کند. رسید را نگه دارید.|أخبر المصور باسم الألبوم والصورة ليتحقق من الملف الأصلي واحتفظ بالإيصال.
+Photo pricing|قیمت عکس‌ها|أسعار الصور
+Select photos in your gallery to see the order total and currency before you pay.|عکس‌ها را در گالری انتخاب کنید تا پیش از واریز مبلغ کل و واحد پول را ببینید.|اختر الصور من المعرض للاطلاع على مبلغ الطلب والعملة قبل الدفع.
+Transfer the exact amount to the photographer using the receiving account shown at checkout. Upload your receipt and return to the same browser after the photographer approves it.|مبلغ دقیق را به حساب نمایش داده‌شده واریز کنید. رسید را بارگذاری کنید و پس از تأیید عکاس به همان مرورگر برگردید.|حوّل المبلغ المحدد إلى حساب المصور الظاهر عند الدفع وارفع الإيصال ثم ارجع إلى المتصفح نفسه بعد الموافقة.
+I understand that clients with my gallery link can see my receiving account details at checkout.|می‌دانم مشتریانی که پیوند گالری را دارند مشخصات حساب دریافت وجه را هنگام پرداخت می‌بینند.|أفهم أن العملاء الذين لديهم رابط معرضي يمكنهم رؤية بيانات حساب استلام المدفوعات عند الدفع.
+Make the transfer in your banking app. Submitting a receipt here asks the photographer to verify your payment.|مبلغ را در برنامه بانک واریز کنید و رسید را برای بررسی عکاس اینجا بفرستید.|أجرِ التحويل في تطبيق البنك وارفع الإيصال هنا ليتمكن المصور من التحقق من الدفع.
 Questions about albums, QR codes and photo delivery.|پرسش‌هایی درباره آلبوم‌ها، کدهای QR و تحویل عکس.|أسئلة حول الألبومات ورموز QR وتسليم الصور.
 We're here to help you deliver better photography experiences.|برای تحویل بهتر عکس‌ها در کنار شما هستیم.|نساعدك على تقديم تجربة تصوير أفضل.
 © 2026 ShotMarket. Built for photographers.|© ۲۰۲۶ شات‌مارکت. ساخته‌شده برای عکاسان.|© ٢٠٢٦ شوت ماركت. صُمّم للمصورين.
