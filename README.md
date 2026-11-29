@@ -1,4 +1,4 @@
-📸 ShotMarket
+ "ShotMarket"
 Professional Photo Delivery & Marketplace Platform
 ShotMarket is a modern web platform designed for photographers to upload, organize, share, sell, and securely deliver event photography through private digital galleries.
 
@@ -6,7 +6,7 @@ The project was created to solve a real problem faced by photographers: deliveri
 
 ShotMarket connects photographers and customers through unique digital photo galleries that can be accessed using a gallery link or QR code.
 
-🎯 Project Idea
+Project Idea:
 ShotMarket creates a complete workflow between photographers and their customers.
 
 A photographer can:
@@ -32,8 +32,8 @@ View photographer bank information
 Copy payment information
 Confirm a simulated payment
 Access purchased photographs for download
-✨ Main Features
-👨‍💼 Photographer Features
+ Main Features
+ Photographer Features
 Photographer dashboard
 User authentication
 Album creation
@@ -64,7 +64,7 @@ Copy account number
 Copy IBAN
 Payment confirmation
 Download access
-🔄 Complete Application Flow
+ Complete Application Flow
 The current ShotMarket architecture is designed around the following workflow:
 
 Photographer
